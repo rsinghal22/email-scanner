@@ -45,7 +45,7 @@ Get your School Email Scanner running in **25 minutes** (or 45-60 minutes if cre
 - Go to: https://www.twilio.com/try-twilio
 - Sign up → verify email + phone
 - Navigate: Messaging → Try WhatsApp
-- Send "join <code>" from your WhatsApp to +14155238886
+- Send "join YOUR-SANDBOX-CODE" from your WhatsApp to +14155238886 (replace YOUR-SANDBOX-CODE with the code shown in Twilio console)
 - Get your Account SID and Auth Token
 - **Cost:** $15 free trial (credit card required), then ~£0.50/month
 
@@ -197,6 +197,61 @@ keywords:
 Redeploy after changes:
 ```bash
 gcloud run services update school-email-scanner --source=.. --project=<your-project-id>
+```
+
+---
+
+### Change Scan Schedule
+
+The scanner automatically runs every day at **9 PM UK time** via Google Cloud Scheduler (already set up by the script).
+
+**To change the time:**
+
+```bash
+# Delete existing job
+gcloud scheduler jobs delete scanner-daily --location=europe-west2 --project=<your-project-id>
+
+# Create new job with different time
+gcloud scheduler jobs create http scanner-daily \
+    --location=europe-west2 \
+    --schedule="0 7 * * *" \
+    --uri="https://your-scanner-url.run.app/scan" \
+    --http-method=POST \
+    --time-zone="Europe/London" \
+    --project=<your-project-id>
+```
+
+**Schedule examples:**
+- `0 7 * * *` - 7 AM daily
+- `0 21 * * *` - 9 PM daily (default)
+- `0 9 * * 1-5` - 9 AM Monday-Friday only
+- `0 18 * * 0` - 6 PM Sundays only
+
+**To change timezone:**
+
+Replace `Europe/London` with your timezone:
+- `America/New_York`
+- `America/Los_Angeles`
+- `Asia/Singapore`
+
+Full list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+
+**To disable automatic scanning:**
+
+```bash
+# Pause the job (keeps configuration)
+gcloud scheduler jobs pause scanner-daily --location=europe-west2 --project=<your-project-id>
+
+# Resume later
+gcloud scheduler jobs resume scanner-daily --location=europe-west2 --project=<your-project-id>
+
+# Or delete completely
+gcloud scheduler jobs delete scanner-daily --location=europe-west2 --project=<your-project-id>
+```
+
+You can still trigger manual scans anytime with:
+```bash
+curl -X POST https://your-scanner-url.run.app/scan
 ```
 
 ---
